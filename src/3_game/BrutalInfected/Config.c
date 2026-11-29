@@ -2,26 +2,94 @@
 
 //! Infected "hardness" scales with how long the character has been alive: the longer alive, the
 //! less damage the player deals to infected and the more damage the player takes from them.
-//! Linear ramp from spawn (1.0 / 1.0) to the extremes over ramp_window_seconds, then held.
+//! Linear ramp from the _at_spawn values to the _at_peak values over ramp_window_seconds, then held.
+//! 1.0 == vanilla.
 class BrutalInfected_HardnessByLifetimeConfig
 {
   //! Master on/off switch for this feature.
   bool enabled = true;
-  //! Ramp duration from spawn (seconds). At/after this, multipliers hold at the extremes (14400 == 4h).
+  //! Ramp duration from spawn (seconds). At/after this, multipliers hold at the _at_peak values (14400 == 4h).
   float ramp_window_seconds = 14400;
-  //! Player->infected damage multiplier at the end of the ramp (ramp start is 1.0).
-  float damage_dealt_min = 0.4;
-  //! Infected->player damage multiplier at the end of the ramp (ramp start is 1.0).
-  float damage_taken_max = 2.2;
+  //! Player->infected damage multiplier at spawn (ramp start).
+  float damage_dealt_at_spawn = 1.0;
+  //! Player->infected damage multiplier for a fully-aged character (ramp end).
+  float damage_dealt_at_peak = 0.4;
+  //! Infected->player damage multiplier at spawn (ramp start).
+  float damage_taken_at_spawn = 1.0;
+  //! Infected->player damage multiplier for a fully-aged character (ramp end).
+  float damage_taken_at_peak = 2.2;
 }
 
-//! Feature-toggle container. Each field is one independently switchable feature.
-class BrutalInfected_FeaturesConfig
+//! Infected notice/aggro players from farther by scaling the engine's per-player vision-range modifier
+//! (AITargetCallbacksPlayer.GetMaxVisionRangeModifier). Lifetime-scaled: linear ramp from the _at_spawn
+//! value to the _at_peak value over ramp_window_seconds, then held flat. 1.0 == vanilla.
+class BrutalInfected_DetectionRadiusConfig
 {
-  ref BrutalInfected_HardnessByLifetimeConfig zombie_hardness_by_lifetime = new BrutalInfected_HardnessByLifetimeConfig();
+  //! Master on/off switch for this feature.
+  bool enabled = true;
+  //! Vision-range multiplier at spawn (ramp start). 1.0 == vanilla.
+  float vision_mult_at_spawn = 1.0;
+  //! Vision-range multiplier for a fully-aged character (ramp end).
+  float vision_mult_at_peak = 2.0;
+  //! Ramp duration from spawn (seconds); held at vision_mult_at_peak after (14400 == 4h).
+  float ramp_window_seconds = 14400;
 }
 
-//! Root mod configuration, read from JSON under the server -profiles dir.
+//! An infected hit drains a flat percentage of the player's max stamina (per landed hit).
+class BrutalInfected_StaminaDrainOnHitConfig
+{
+  //! Master on/off switch for this feature.
+  bool enabled = true;
+  //! Stamina drained per infected hit, as a percentage of max stamina (0..100).
+  float drain_percent = 18;
+}
+
+//! Infected hear player movement (run/walk/step) noise from farther by scaling the footstep-noise
+//! strength the engine feeds to AI (NoiseAIEvaluate.GetNoiseMultiplier). 1.0 == vanilla.
+class BrutalInfected_MovementReactionConfig
+{
+  //! Master on/off switch for this feature.
+  bool enabled = true;
+  //! Movement-noise strength multiplier (2.0 == twice as loud to infected).
+  float coefficient = 2.0;
+}
+
+//! Weaken block: a facing block no longer fully protects from an infected hit. The player still takes shock
+//! (so a cornered blocking player passes out) plus a small amount of health (so the block is not absolute).
+//! Vanilla block otherwise unchanged (equipment wear / no cut). Shock must out-pace shock regen (~5/s) to
+//! matter. All values ramp _at_spawn -> _at_peak over ramp_window_seconds. 0 == vanilla (full block).
+//! At the defaults a fully-aged character under sustained infected melee (several zombies, ~1 hit/s) withstands
+//! ~20 blocked hits before shock knocks them out; with sparse hits shock regen can keep them conscious.
+class BrutalInfected_WeakenBlockConfig
+{
+  //! Master on/off switch for this feature.
+  bool enabled = true;
+  //! Shock through a facing block per infected hit at spawn (ramp start).
+  float shock_at_spawn = 0.0;
+  //! Shock through a facing block per infected hit for a fully-aged character (ramp end).
+  float shock_at_peak = 8.0;
+  //! Health through a facing block per infected hit at spawn (ramp start).
+  float hp_at_spawn = 0.0;
+  //! Health through a facing block per infected hit for a fully-aged character (ramp end).
+  float hp_at_peak = 1.5;
+  //! Ramp duration from spawn (seconds); held at the _at_peak values after (14400 == 4h).
+  float ramp_window_seconds = 14400;
+}
+
+//! Can open doors: a chasing infected opens a simple closed building door standing between it and its
+//! player target (raycast -> door index -> OpenDoor), so a player can't hide behind a shut door. Locked
+//! doors and player-built gates are left alone (vanilla CanDoorBeOpened check).
+class BrutalInfected_CanOpenDoorsConfig
+{
+  //! Master on/off switch for this feature.
+  bool enabled = true;
+  //! Per-check chance (%) to open the blocking door; rolled each check tick (~1s) while not calm. Note each
+  //! nearby infected rolls independently, so a pack opens a shared door noticeably faster than a lone one.
+  float chance = 8;
+}
+
+//! Root mod configuration, read from JSON under the server -profiles dir. Each field is one independently
+//! switchable feature, living directly at the config root.
 class BrutalInfected_Config
 {
   //! Directory (under the server -profiles dir) holding the config file.
@@ -31,8 +99,12 @@ class BrutalInfected_Config
   //! Loaded singleton; null until Load() runs.
   static ref BrutalInfected_Config s_Data;
 
-  //! All feature configuration.
-  ref BrutalInfected_FeaturesConfig features = new BrutalInfected_FeaturesConfig();
+  ref BrutalInfected_HardnessByLifetimeConfig zombie_hardness_by_lifetime = new BrutalInfected_HardnessByLifetimeConfig();
+  ref BrutalInfected_DetectionRadiusConfig increase_detection_radius = new BrutalInfected_DetectionRadiusConfig();
+  ref BrutalInfected_StaminaDrainOnHitConfig stamina_drain_on_hit = new BrutalInfected_StaminaDrainOnHitConfig();
+  ref BrutalInfected_MovementReactionConfig increase_reaction_to_movement = new BrutalInfected_MovementReactionConfig();
+  ref BrutalInfected_WeakenBlockConfig weaken_block = new BrutalInfected_WeakenBlockConfig();
+  ref BrutalInfected_CanOpenDoorsConfig can_open_doors = new BrutalInfected_CanOpenDoorsConfig();
 
   //! Returns the loaded config, loading it on first access.
   static BrutalInfected_Config Get()

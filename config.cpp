@@ -34,10 +34,60 @@ class CfgMods
 
 class CfgPatches
 {
-    class BrutalInfected
+  class BrutalInfected
+  {
+    units[] = {};
+    weapons[] = {};
+    requiredAddons[] = {"DZ_Data", "DZ_Characters", "DZ_Scripts"};
+  };
+};
+
+// Static CfgAIBehaviours knobs. These params are read once by the engine at AI-type init with no
+// script setter and no runtime config-write API, so a config patch is the only lever: not in the
+// $profile JSON (unlike every other feature). Toggle = add/remove the block; change = rebuild.
+//
+// increase_reaction_to_gunfire: infected hear gunshots from farther. Doubles the vanilla per-class
+//   rangeShotMax (NoiseSystemParams). Base covers inheriting subclasses; the five that override
+//   their own value are doubled explicitly.
+// increase_scream_call_radius: an alerted infected gathers neighbours from a wider radius. Doubles
+//   the periodic alert-noise strength (NoiseMakeAlert). Base only - covers common infected; the
+//   special subtypes (soldier/hunter/priest/...) keep their vanilla values.
+class CfgAIBehaviours
+{
+  class Infected
+  {
+    class NoiseSystemParams { rangeShotMax = 220; }; // vanilla rangeShotMax=110
+    class BehaviourHLZombie
     {
-        units[] = {};
-        weapons[] = {};
-        requiredAddons[] = {"DZ_Data", "DZ_Characters", "DZ_Scripts"};
+      class SlotAlerted
+      {
+        class BehaviourZombieAlerted
+        {
+          class NoiseMakeAlert { strength = 80; }; // vanilla 40
+        };
+      };
     };
+  };
+  class InfectedMale: Infected {};
+  class InfectedFemale: Infected {};
+  class InfectedMSoldier: InfectedMale
+  {
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 220; }; // vanilla 110
+  };
+  class InfectedMParamedic: InfectedMale
+  {
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 210; }; // vanilla 105
+  };
+  class InfectedFParamedic: InfectedFemale
+  {
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 350; }; // vanilla 175
+  };
+  class InfectedMHunter: InfectedMale
+  {
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 220; }; // vanilla 110
+  };
+  class InfectedPriest: InfectedMale
+  {
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 180; }; // vanilla 90
+  };
 };

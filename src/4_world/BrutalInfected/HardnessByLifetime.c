@@ -16,13 +16,13 @@ class BrutalInfected_HardnessByLifetime
   //! Player->infected damage multiplier for the given alive time.
   static float DealtMult(BrutalInfected_HardnessByLifetimeConfig cfg, float aliveSeconds)
   {
-    return Math.Lerp(1.0, cfg.damage_dealt_min, Progress(cfg, aliveSeconds));
+    return Math.Lerp(cfg.damage_dealt_at_spawn, cfg.damage_dealt_at_peak, Progress(cfg, aliveSeconds));
   }
 
   //! Infected->player damage multiplier for the given alive time.
   static float TakenMult(BrutalInfected_HardnessByLifetimeConfig cfg, float aliveSeconds)
   {
-    return Math.Lerp(1.0, cfg.damage_taken_max, Progress(cfg, aliveSeconds));
+    return Math.Lerp(cfg.damage_taken_at_spawn, cfg.damage_taken_at_peak, Progress(cfg, aliveSeconds));
   }
 }
 
