@@ -56,7 +56,7 @@ class CfgAIBehaviours
 {
   class Infected
   {
-    class NoiseSystemParams { rangeShotMax = 220; }; // vanilla rangeShotMax=110
+    class NoiseSystemParams { rangeShotMax = 330; }; // vanilla rangeShotMax=110
     class BehaviourHLZombie
     {
       class SlotAlerted
@@ -72,22 +72,22 @@ class CfgAIBehaviours
   class InfectedFemale: Infected {};
   class InfectedMSoldier: InfectedMale
   {
-    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 220; }; // vanilla 110
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 330; }; // vanilla 110
   };
   class InfectedMParamedic: InfectedMale
   {
-    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 210; }; // vanilla 105
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 315; }; // vanilla 105
   };
   class InfectedFParamedic: InfectedFemale
   {
-    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 350; }; // vanilla 175
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 525; }; // vanilla 175
   };
   class InfectedMHunter: InfectedMale
   {
-    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 220; }; // vanilla 110
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 330; }; // vanilla 110
   };
   class InfectedPriest: InfectedMale
   {
-    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 180; }; // vanilla 90
+    class NoiseSystemParams: NoiseSystemParams { rangeShotMax = 270; }; // vanilla 90
   };
 };

@@ -75,6 +75,13 @@ modded class ZombieBase
     if (!building)
       return;
 
+    // Skip vehicle/other wrecks: they are Building statics whose "doors" (e.g. a car hood) are not a hiding
+    // spot and look wrong being opened.
+    string buildingType = building.GetType();
+    buildingType.ToLower();
+    if (buildingType.Contains("wreck"))
+      return;
+
     int doorIndex = BrutalInfected_FindOpenableDoor(building);
     if (doorIndex == -1)
       return;
