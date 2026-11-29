@@ -88,6 +88,27 @@ class BrutalInfected_CanOpenDoorsConfig
   float chance = 8;
 }
 
+//! High attack (anti-cheese): a player perched on a low obstacle (car, container, low ledge) just out of reach
+//! is no longer safe. When a chasing infected is right below a visible, elevated player, it runs its standard
+//! vanilla attack toward the player (ignoring the height), and the attack's hit frame lands vanilla melee
+//! damage. No real climb / custom command (server-only safe); the "hit players on obstacles" idea comes from
+//! the community PvZmoD mod, driven here through the vanilla attack command so the animation plays.
+class BrutalInfected_HighAttackConfig
+{
+  //! Master on/off switch for this feature.
+  bool enabled = true;
+  //! Player must be at least this much higher than the infected (m) to count as perched (below = vanilla combat).
+  float min_height = 0.6;
+  //! ...and no higher than this (m), so a rooftop out of reach is excluded.
+  float max_height = 2.5;
+  //! Max horizontal distance infected->player (m). The distance fed to the vanilla attack picker is clamped to
+  //! the up-attack range, so the attack is still chosen even when the real gap is a bit larger.
+  float reach = 1.9;
+  //! Only reach veterans: the target's current-life playtime must be >= this (seconds). Fresh spawns below it
+  //! stay safe on a low obstacle. 0 = always apply. (3600 == 1h.)
+  float min_lifetime_seconds = 3600;
+}
+
 //! Root mod configuration, read from JSON under the server -profiles dir. Each field is one independently
 //! switchable feature, living directly at the config root.
 class BrutalInfected_Config
@@ -105,6 +126,7 @@ class BrutalInfected_Config
   ref BrutalInfected_MovementReactionConfig increase_reaction_to_movement = new BrutalInfected_MovementReactionConfig();
   ref BrutalInfected_WeakenBlockConfig weaken_block = new BrutalInfected_WeakenBlockConfig();
   ref BrutalInfected_CanOpenDoorsConfig can_open_doors = new BrutalInfected_CanOpenDoorsConfig();
+  ref BrutalInfected_HighAttackConfig high_attack = new BrutalInfected_HighAttackConfig();
 
   //! Returns the loaded config, loading it on first access.
   static BrutalInfected_Config Get()
