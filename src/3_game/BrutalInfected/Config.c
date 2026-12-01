@@ -109,6 +109,25 @@ class BrutalInfected_HighAttackConfig
   float min_lifetime_seconds = 3600;
 }
 
+//! Infected melee damages a vehicle's replaceable parts, not its irreparable body (vanilla deals none - the
+//! vehicle is a NONALIGNABLE melee target). Each hit damages ONE random target from a single pool: attachments
+//! and glass (any "window" zone) driven to ruin, other body zones (Engine/FuelTank/Chassis/...) floored at
+//! builtin_floor_percent so they stay repairable. Radiator excluded (its loss ruins the engine). Glass is not
+//! prioritised but takes x glass_damage_multiplier when struck. Each landing hit plays the vanilla crash sound.
+//! All damage reversible by repair/replace. Ref: fresh car + 6 infected -> disabled in ~4 min (scales with part count/condition).
+class BrutalInfected_DamageVehiclePartsConfig
+{
+  //! Master on/off switch for this feature.
+  bool enabled = true;
+  //! Damage per hit, % of the target's max health.
+  float damage_percent = 3.0;
+  //! Multiplier applied when the random hit lands on glass (glass breaks faster; not prioritised). At 1.2 glass
+  //! ruins in 100/(damage_percent*1.2) hits vs 100/damage_percent for other ruinable parts, i.e. ~17% faster.
+  float glass_damage_multiplier = 1.2;
+  //! Min health (% of max) a body zone is never damaged below (stays repairable). Attachments/glass ignore it.
+  float builtin_floor_percent = 20.0;
+}
+
 //! Root mod configuration, read from JSON under the server -profiles dir. Each field is one independently
 //! switchable feature, living directly at the config root.
 class BrutalInfected_Config
@@ -127,6 +146,7 @@ class BrutalInfected_Config
   ref BrutalInfected_WeakenBlockConfig weaken_block = new BrutalInfected_WeakenBlockConfig();
   ref BrutalInfected_CanOpenDoorsConfig can_open_doors = new BrutalInfected_CanOpenDoorsConfig();
   ref BrutalInfected_HighAttackConfig high_attack = new BrutalInfected_HighAttackConfig();
+  ref BrutalInfected_DamageVehiclePartsConfig damage_vehicle_parts = new BrutalInfected_DamageVehiclePartsConfig();
 
   //! Returns the loaded config, loading it on first access.
   static BrutalInfected_Config Get()
