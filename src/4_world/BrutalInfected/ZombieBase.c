@@ -15,6 +15,8 @@ modded class ZombieBase
   protected bool m_BrutalInfected_HighAttackPending;
   protected PlayerBase m_BrutalInfected_HighAttackTarget;
   protected string m_BrutalInfected_HighAttackAmmo;
+  //! damage_vehicle_parts: part damage already paid out for the current attack swing (one per swing).
+  protected bool m_BrutalInfected_VehicleHitApplied;
 
   //! After-hit event - apply lifetime-scaled reduction of the damage the player dealt.
   override void EEHitBy(TotalDamageResult damageResult, int damageType, EntityAI source, int component, string dmgZone, string ammo, vector modelPos, float speedCoef)
@@ -38,8 +40,46 @@ modded class ZombieBase
     }
 
     BrutalInfected_HandleHighAttack(pCurrentCommandID);
+    BrutalInfected_HandleVehicleAttack(pCurrentCommandID);
 
     return ret;
+  }
+
+  //! damage_vehicle_parts: vanilla deals no melee damage to a vehicle (NONALIGNABLE target), so apply part damage
+  //! on the attack hit frame when the target is a Transport. AI untouched - we only read its command/target.
+  protected void BrutalInfected_HandleVehicleAttack(int pCurrentCommandID)
+  {
+    BrutalInfected_DamageVehiclePartsConfig cfg = BrutalInfected_Config.Get().damage_vehicle_parts;
+    if (!cfg || !cfg.enabled)
+      return;
+
+    // One hit per swing; reset when not mid-attack.
+    if (pCurrentCommandID != DayZInfectedConstants.COMMANDID_ATTACK)
+    {
+      m_BrutalInfected_VehicleHitApplied = false;
+      return;
+    }
+
+    if (m_BrutalInfected_VehicleHitApplied)
+      return;
+
+    // Resolve + type-check the target BEFORE reading WasHit(): it is one-shot (cleared on read); reading it on a
+    // player attack would steal the hit from vanilla's CommandHandler and suppress the infected's damage to the player.
+    DayZInfectedInputController ic = GetInputController();
+    if (!ic)
+      return;
+
+    EntityAI vehicle = EntityAI.Cast(ic.GetTargetEntity());
+    if (!vehicle || !vehicle.IsInherited(Transport))
+      return;
+
+    DayZInfectedCommandAttack attackCommand = GetCommand_Attack();
+    if (!attackCommand || !attackCommand.WasHit())
+      return;
+
+    m_BrutalInfected_VehicleHitApplied = true;
+
+    BrutalInfected_VehicleParts.ApplyInfectedHit(vehicle, cfg);
   }
 
   //! high_attack: a player perched on a low obstacle (car/container/ledge) just out of melee reach is no longer
